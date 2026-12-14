@@ -79,14 +79,16 @@ export async function updateSettings(body: unknown) {
 export async function requests(filters: Record<string, string>) {
   const params = z
     .object({
+      org: scope.shape.org.optional(),
+      project: scope.shape.project.optional(),
       q: z.string().trim().max(128).optional(),
       status: z.enum(Status).optional(),
       cursor: z.uuid().optional(),
     })
     .safeParse(filters);
   if (!params.success) throw new Problem(400, "invalid_filter");
-  const { q, status, cursor } = params.data;
-  const where: Prisma.RequestWhereInput = { status };
+  const { q, status, cursor, org, project } = params.data;
+  const where: Prisma.RequestWhereInput = { status, org, project };
   if (q) {
     const search = {
       contains: q.replace(/[\\%_]/g, "\\$&"),

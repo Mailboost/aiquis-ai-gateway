@@ -6,18 +6,19 @@ import { Button } from "@astryxdesign/core/Button";
 import { api, cache, routeName, surface, type Route } from "./client";
 
 export function Settings({ routes }: { routes: Route[] }) {
-  const [selected, choose] = useState(routeName(routes[0]));
+  const [selected, choose] = useState("");
   const route = routes.find((r) => routeName(r) === selected) ?? routes[0];
+  if (!route) return <p>設定できる用途がありません。</p>;
   return (
     <div className="max-w-3xl space-y-5">
       <Selector
         label="組織 / プロジェクト / 用途"
         options={routes.map(routeName)}
-        value={selected}
+        value={routeName(route)}
         onChange={choose}
         width="100%"
       />
-      <Form key={selected} route={route} />
+      <Form key={routeName(route)} route={route} />
     </div>
   );
 }
@@ -95,7 +96,7 @@ function Form({ route }: { route: Route }) {
         </p>
         <div className="grid gap-4 sm:grid-cols-2">{inputs.slice(0, 2)}</div>
       </section>
-      <div className="flex items-center justify-end gap-4 text-[14px]">
+      <div className="flex flex-wrap items-center justify-end gap-4 text-[14px]">
         <span role="status">
           {!valid
             ? "予算は0以上、その他は正の整数を入力してください。"

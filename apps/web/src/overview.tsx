@@ -69,21 +69,30 @@ function ModelShare({ rows }: { rows: Row[] }) {
             ))}
           </svg>
           <div className="absolute inset-0 grid place-content-center text-center">
-            <b className="text-2xl">{num(total)}</b>
+            <b
+              className={
+                total >= 1000000 ? "max-w-24 break-all text-sm" : "text-xl"
+              }
+            >
+              {num(total)}
+            </b>
             <span className="text-[12px] text-zinc-400">送信対象</span>
           </div>
         </div>
-        <div className="min-w-48 flex-1 space-y-3 text-[14px]">
+        <div className="@container min-w-52 flex-1 space-y-3 text-[14px]">
           {slices.map((r, i) => (
-            <div key={r.name} className="flex items-center gap-2">
+            <div
+              key={r.name}
+              className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-0.5 @min-[19rem]:grid-cols-[auto_minmax(0,1fr)_auto_auto]"
+            >
               <svg width="10" height="10" className="shrink-0">
                 <circle cx="5" cy="5" r="5" fill={colors[i]} />
               </svg>
               <span className="truncate" title={r.name}>
                 {r.name}
               </span>
-              <span className="ml-auto">{num(r.count)}件</span>
-              <span className="w-24 text-right text-zinc-400">
+              <span className="whitespace-nowrap">{num(r.count)}件</span>
+              <span className="col-span-2 col-start-2 text-zinc-400 @min-[19rem]:col-auto @min-[19rem]:min-w-24 @min-[19rem]:text-right">
                 {money(r.cost)}
               </span>
             </div>
@@ -155,12 +164,19 @@ function Budgets({ summary }: { summary: Summary }) {
 
 export function Overview({
   summary,
+  workspace,
   showAll,
 }: {
   summary: Summary;
+  workspace: string;
   showAll: () => void;
 }) {
-  const { rows, from } = summary;
+  const { from } = summary;
+  const [org, project] = workspace.split("/");
+  // Organization budgets still include all sibling projects.
+  const rows = summary.rows.filter(
+    (r) => (!org || r.org === org) && (!project || r.project === project),
+  );
   const success = sum(
     rows.filter((r) => r.status === "SUCCEEDED"),
     "count",
@@ -177,29 +193,28 @@ export function Overview({
     {
       name: "リクエスト",
       value: num(sum(rows, "count")),
-      note: "成功 " + num(success) + " 件",
+      note: ["成功 " + num(success) + " 件"],
       icon: Activity,
     },
     {
       name: "総トークン",
       value: num(sum(rows, "input") + sum(rows, "output")),
-      note:
-        "入力 " +
-        num(sum(rows, "input")) +
-        " ・ 出力 " +
-        num(sum(rows, "output")),
+      note: [
+        "入力 " + num(sum(rows, "input")),
+        "出力 " + num(sum(rows, "output")),
+      ],
       icon: Layers,
     },
     {
       name: "概算費用",
       value: money(sum(rows, "cost")),
-      note: "予約額 " + money(sum(rows, "reserved")),
+      note: ["予約額 " + money(sum(rows, "reserved"))],
       icon: Coins,
     },
     {
       name: "失敗・拒否",
       value: num(failed + blocked),
-      note: "失敗 " + num(failed) + " 件 ・ 拒否 " + num(blocked) + " 件",
+      note: ["失敗 " + num(failed) + " 件", "拒否 " + num(blocked) + " 件"],
       icon: ShieldAlert,
     },
   ];
@@ -213,17 +228,32 @@ export function Overview({
         })}{" "}
         ・ 月初から現在まで（UTC）
       </p>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div
+        className={
+          metrics.some(({ value }) => value.length > 10)
+            ? "grid gap-3 sm:grid-cols-2 2xl:grid-cols-4"
+            : "grid grid-cols-2 gap-3 lg:grid-cols-4"
+        }
+      >
         {metrics.map(({ name, value, note, icon: Icon }) => (
-          <section key={name} className={surface + " min-w-0 p-4 sm:p-5"}>
+          <section
+            key={name}
+            className={
+              surface + " @container min-w-0 p-3 min-[375px]:p-4 sm:p-5"
+            }
+          >
             <div className="flex items-center justify-between gap-2 text-[14px] text-zinc-300">
               {name}
               <Icon size={17} className="text-zinc-500" />
             </div>
-            <p className="mt-4 break-all text-xl font-semibold tracking-tight sm:text-2xl">
+            <p className="mt-4 [overflow-wrap:anywhere] text-[clamp(1rem,16cqi,1.5rem)] font-semibold tracking-tight">
               {value}
             </p>
-            <p className="mt-1.5 text-[12px] text-zinc-400">{note}</p>
+            <p className="mt-1.5 flex flex-wrap gap-x-3 [overflow-wrap:anywhere] text-[12px] text-zinc-400">
+              {note.map((part) => (
+                <span key={part}>{part}</span>
+              ))}
+            </p>
           </section>
         ))}
       </div>
@@ -232,7 +262,7 @@ export function Overview({
         <Budgets summary={summary} />
       </div>
       <div className={surface + " overflow-hidden"}>
-        <div className="flex items-center justify-between p-5">
+        <div className="flex flex-wrap items-center justify-between gap-1 p-4 sm:p-5">
           <h2 className="text-[16px] font-semibold">最近のリクエスト</h2>
           <Button
             label="すべて見る"
@@ -242,7 +272,7 @@ export function Overview({
             endContent={<ArrowRight size={15} />}
           />
         </div>
-        <Requests compact />
+        <Requests compact workspace={workspace} />
       </div>
     </div>
   );

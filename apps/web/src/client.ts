@@ -90,7 +90,7 @@ export const money = (v: number) =>
       });
 export const num = (v: number) => v.toLocaleString("ja-JP");
 export const surface = "rounded-[12px] border border-white/10 bg-[#191a1e]";
-export const columns = "whitespace-nowrap px-5 py-3 text-left font-medium";
+export const columns = "px-2 py-3 text-left font-medium xl:px-4 2xl:px-5";
 export const routeName = (r: Route) =>
   [r.org, r.project, r.purpose].join(" / ");
 export const sum = (

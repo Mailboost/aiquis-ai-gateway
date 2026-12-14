@@ -60,7 +60,7 @@ function Item({ row: r }: { row: RecordItem }) {
         </td>
         <td className={columns + " hidden lg:table-cell"}>
           <button
-            className="flex cursor-pointer items-center gap-2"
+            className="flex cursor-pointer items-center gap-2 whitespace-nowrap"
             aria-expanded={expanded}
             onClick={() => toggle(!expanded)}
           >
@@ -68,8 +68,16 @@ function Item({ row: r }: { row: RecordItem }) {
             {time}
           </button>
         </td>
-        <td className={columns + " hidden lg:table-cell"}>{r.purpose}</td>
-        <td className={columns + " hidden lg:table-cell"}>{r.model}</td>
+        <td className={columns + " hidden max-w-0 w-[14%] lg:table-cell"}>
+          <span className="block truncate" title={r.purpose}>
+            {r.purpose}
+          </span>
+        </td>
+        <td className={columns + " hidden max-w-0 w-[20%] lg:table-cell"}>
+          <span className="block truncate" title={r.model}>
+            {r.model}
+          </span>
+        </td>
         <td className={columns + " hidden lg:table-cell"}>{badge}</td>
         <td className={columns + " hidden lg:table-cell"}>
           {r.inputTokens === null && r.outputTokens === null
@@ -112,7 +120,13 @@ function Item({ row: r }: { row: RecordItem }) {
   );
 }
 
-export function Requests({ compact = false }: { compact?: boolean }) {
+export function Requests({
+  compact = false,
+  workspace,
+}: {
+  compact?: boolean;
+  workspace: string;
+}) {
   const [text, setText] = useState(""),
     [status, filter] = useState("すべて"),
     [q, search] = useState("");
@@ -121,10 +135,13 @@ export function Requests({ compact = false }: { compact?: boolean }) {
     return () => clearTimeout(t);
   }, [text]);
   const result = useInfiniteQuery({
-    queryKey: ["requests", q, status],
+    queryKey: ["requests", workspace, q, status],
     initialPageParam: "",
     queryFn: ({ pageParam }) => {
       const params = new URLSearchParams({ q });
+      const [org, project] = workspace.split("/");
+      if (org) params.set("org", org);
+      if (project) params.set("project", project);
       const code = Object.entries(statuses).find(([, v]) => status === v)?.[0];
       if (code) params.set("status", code);
       if (pageParam) params.set("cursor", pageParam);
@@ -139,8 +156,8 @@ export function Requests({ compact = false }: { compact?: boolean }) {
   return (
     <div className={compact ? "" : surface + " overflow-hidden"}>
       {!compact && (
-        <div className="flex flex-wrap items-end gap-4 p-5">
-          <div className="min-w-0 flex-1 basis-56">
+        <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-end sm:gap-4 sm:p-5">
+          <div className="min-w-0 flex-1">
             <TextInput
               type="search"
               label="履歴を検索"
@@ -148,24 +165,26 @@ export function Requests({ compact = false }: { compact?: boolean }) {
               width="100%"
               startIcon={<Search size={16} />}
               hasClear
-              placeholder="リクエストID、実行者、用途、モデルで検索"
+              placeholder="ID・実行者・用途・モデル"
               value={text}
-              onChange={setText}
+              onChange={(value) => setText(value.slice(0, 128))}
             />
           </div>
-          <Selector
-            label="ステータス"
-            isLabelHidden
-            width={150}
-            value={status}
-            options={["すべて", ...Object.values(statuses)]}
-            onChange={filter}
-          />
+          <div className="sm:w-40">
+            <Selector
+              label="ステータス"
+              isLabelHidden
+              width="100%"
+              value={status}
+              options={["すべて", ...Object.values(statuses)]}
+              onChange={filter}
+            />
+          </div>
         </div>
       )}
       <div className="overflow-x-auto">
-        <table className="w-full table-fixed lg:table-auto text-[14px] tabular-nums">
-          <thead className="hidden lg:table-header-group bg-white/[.035] text-[12px] text-zinc-400">
+        <table className="w-full table-fixed lg:table-auto text-[14px] lg:text-[13px] xl:text-[14px] tabular-nums">
+          <thead className="hidden lg:table-header-group bg-white/[.035] whitespace-nowrap text-[12px] text-zinc-400">
             <tr>
               {[
                 "日時",
