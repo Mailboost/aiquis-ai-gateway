@@ -39,7 +39,7 @@ export const routes = z
     scope
       .extend({
         ...caps,
-        tokenEnv: z.string().regex(/^ERP_[A-Z0-9_]+_TOKEN$/),
+        clientId: z.string().trim().min(1),
         models: z.array(id).nonempty(),
         // Only a pre-generation rejection (429) may be retried.
         retryOnRateLimit: z.boolean().default(false),

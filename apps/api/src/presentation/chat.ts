@@ -1,7 +1,8 @@
-import { randomUUID, timingSafeEqual } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { Hono } from "hono";
 import { streamSSE } from "hono/streaming";
-import { hash, tokens } from "../config.js";
+import { verifyERP } from "../infrastructure/oauth.js";
+import { policies } from "../config.js";
 import { chat, Problem } from "../domain/policy.js";
 import { generate } from "../application/generate.js";
 
@@ -10,17 +11,14 @@ export const completions = new Hono().post("/chat/completions", async (c) => {
   c.header("x-request-id", id);
   const bearer = c.req.header("authorization")?.match(/^Bearer (\S+)$/i)?.[1];
   if (!bearer) throw new Problem(401, "unauthorized");
-  const digest = Buffer.from(hash(bearer));
-  const matches = tokens.filter((t) =>
-    timingSafeEqual(digest, Buffer.from(t.digest)),
-  );
-  if (!matches.length) throw new Problem(401, "unauthorized");
-  const policy = matches.find(
-    ({ policy: p }) =>
+  const clientId = await verifyERP(bearer);
+  const policy = policies.find(
+    (p) =>
+      p.clientId === clientId &&
       p.org === c.req.header("x-organization-id") &&
       p.project === c.req.header("x-project-id") &&
       p.purpose === c.req.header("x-purpose"),
-  )?.policy;
+  );
   if (!policy) throw new Problem(403, "scope_forbidden");
   const actor = c.req.header("x-actor-id");
   if (!actor || !/^[a-zA-Z0-9_.@:-]{1,128}$/.test(actor))

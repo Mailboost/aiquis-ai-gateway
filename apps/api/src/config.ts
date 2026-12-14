@@ -35,9 +35,6 @@ if (
 )
   throw Error("Duplicate model or route");
 for (const p of policies) {
-  const token = process.env[p.tokenEnv];
-  if (!token || token.length < 32)
-    throw Error("Missing or short ERP token: " + p.tokenEnv);
   for (const name of p.models) select(p, models, name);
   if (p.fallback) select(p, models, p.fallback);
   for (const q of policies.filter((q) => q.org === p.org)) {
@@ -48,7 +45,3 @@ for (const p of policies) {
       throw Error("Inconsistent budget defaults: " + key(p));
   }
 }
-export const tokens = policies.map((p) => ({
-  digest: hash(process.env[p.tokenEnv]!),
-  policy: p,
-}));
