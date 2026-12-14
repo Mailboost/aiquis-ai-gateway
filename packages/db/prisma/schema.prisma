@@ -1,0 +1,73 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Organization {
+  id       String    @id
+  budget   Decimal   @db.Decimal(18, 8)
+  projects Project[]
+}
+
+model Project {
+  org          String
+  id           String
+  budget       Decimal      @db.Decimal(18, 8)
+  organization Organization @relation(fields: [org], references: [id])
+  routes       Route[]
+
+  @@id([org, id])
+}
+
+model Route {
+  org             String
+  project         String
+  purpose         String
+  model           String
+  perMinute       Int
+  maxInputBytes   Int
+  maxOutputTokens Int
+  owner           Project @relation(fields: [org, project], references: [org, id])
+
+  @@id([org, project, purpose])
+}
+
+enum Status {
+  PENDING
+  SUCCEEDED
+  FAILED
+  BLOCKED
+}
+
+model Request {
+  id           String   @id
+  org          String
+  project      String
+  actor        String
+  purpose      String
+  model        String
+  provider     String
+  status       Status
+  error        String?
+  inputTokens  Int?
+  outputTokens Int?
+  cost         Decimal? @db.Decimal(18, 8)
+  reserved     Decimal  @default(0) @db.Decimal(18, 8)
+  durationMs   Int?
+  createdAt    DateTime @default(now())
+
+  @@index([org, createdAt])
+  @@index([org, project, purpose, createdAt])
+  @@index([createdAt, id])
+}
+
+model Session {
+  hash      String   @id
+  subject   String
+  expiresAt DateTime
+
+  @@index([expiresAt])
+}

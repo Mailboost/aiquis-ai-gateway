@@ -1,0 +1,5 @@
+{
+  "name": "@aiquis/gateway-web",
+  "private": true,
+  "type": "module"
+}

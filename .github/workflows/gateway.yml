@@ -1,0 +1,58 @@
+name: AI Gateway
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: gateway
+          POSTGRES_PASSWORD: ci
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 3s --health-timeout 3s --health-retries 15
+    env:
+      DATABASE_URL: postgresql://postgres:ci@127.0.0.1:5432/gateway?schema=ai_gateway
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npm run db:generate
+      - run: npm run db:deploy
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
+      - run: docker build -f apps/api/Dockerfile -t gateway:local .
+      - name: Check runtime dependencies
+        run: docker run --rm gateway:local node -e "require('@prisma/client');require('@prisma/adapter-pg')"
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      IMAGE: ghcr.io/mailboost/aiquis-ai-gateway
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish image and matching Prisma migrations
+        run: |
+          version="$GITHUB_REF_NAME"
+          [[ "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker build -f apps/api/Dockerfile -t "$IMAGE:$version" .
+          docker push "$IMAGE:$version"
+          tar czf "aiquis-ai-gateway-db-$version.tar.gz" -C packages/db prisma prisma.config.ts
+          gh release create "$version" "aiquis-ai-gateway-db-$version.tar.gz" --verify-tag --title "$version" --generate-notes
