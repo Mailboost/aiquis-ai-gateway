@@ -23,47 +23,68 @@ function Item({ row: r }: { row: RecordItem }) {
     PENDING: "info",
     BLOCKED: "warning",
   } as const;
+  const time = new Date(r.createdAt).toLocaleString("ja-JP", {
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  });
+  const badge = (
+    <Badge variant={variant[r.status]} label={statuses[r.status]} />
+  );
+  const amount = r.cost === null ? "—" : money(Number(r.cost));
   const Icon = expanded ? ChevronDown : ChevronRight;
   return (
     <>
       <tr className="border-t border-white/5 text-zinc-300 hover:bg-white/[.025]">
-        <td className={columns}>
+        <td className="lg:hidden px-4 py-3" colSpan={7}>
+          <button
+            aria-expanded={expanded}
+            onClick={() => toggle(!expanded)}
+            className="w-full text-left space-y-1.5"
+          >
+            <span className="flex items-center justify-between gap-2">
+              <span className="truncate font-semibold text-zinc-100">
+                {r.model}
+              </span>
+              {badge}
+            </span>
+            <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-zinc-400">
+              <span>{time}</span>
+              <span className="truncate">{r.purpose}</span>
+              <span className="ml-auto">{amount}</span>
+              <Icon size={14} />
+            </span>
+          </button>
+        </td>
+        <td className={columns + " hidden lg:table-cell"}>
           <button
             className="flex cursor-pointer items-center gap-2"
             aria-expanded={expanded}
             onClick={() => toggle(!expanded)}
           >
             <Icon size={14} />
-            {new Date(r.createdAt).toLocaleString("ja-JP", {
-              month: "2-digit",
-              day: "2-digit",
-              hour: "2-digit",
-              minute: "2-digit",
-              second: "2-digit",
-            })}
+            {time}
           </button>
         </td>
-        <td className={columns}>{r.purpose}</td>
-        <td className={columns}>{r.model}</td>
-        <td className={columns}>
-          <Badge variant={variant[r.status]} label={statuses[r.status]} />
-        </td>
-        <td className={columns}>
+        <td className={columns + " hidden lg:table-cell"}>{r.purpose}</td>
+        <td className={columns + " hidden lg:table-cell"}>{r.model}</td>
+        <td className={columns + " hidden lg:table-cell"}>{badge}</td>
+        <td className={columns + " hidden lg:table-cell"}>
           {r.inputTokens === null && r.outputTokens === null
             ? "—"
             : num((r.inputTokens ?? 0) + (r.outputTokens ?? 0))}
         </td>
-        <td className={columns}>
+        <td className={columns + " hidden lg:table-cell"}>
           {r.durationMs === null ? "—" : num(r.durationMs) + " ms"}
         </td>
-        <td className={columns}>
-          {r.cost === null ? "—" : money(Number(r.cost))}
-        </td>
+        <td className={columns + " hidden lg:table-cell"}>{amount}</td>
       </tr>
       {expanded && (
         <tr>
           <td colSpan={7} className="bg-white/[.025] px-6 py-4">
-            <dl className="grid grid-cols-3 gap-3">
+            <dl className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {Object.entries({
                 リクエストID: r.id,
                 "組織 / プロジェクト": r.org + " / " + r.project,
@@ -73,6 +94,10 @@ function Item({ row: r }: { row: RecordItem }) {
                   (r.inputTokens ?? "—") + " / " + (r.outputTokens ?? "—"),
                 エラー: r.error ?? "—",
                 予約額: money(Number(r.reserved)),
+                所要時間:
+                  r.durationMs === null ? "—" : num(r.durationMs) + " ms",
+                用途: r.purpose,
+                モデル: r.model,
               }).map(([k, v]) => (
                 <div key={k}>
                   <dt className="text-zinc-400">{k}</dt>
@@ -139,8 +164,8 @@ export function Requests({ compact = false }: { compact?: boolean }) {
         </div>
       )}
       <div className="overflow-x-auto">
-        <table className="w-full text-[14px] tabular-nums">
-          <thead className="bg-white/[.035] text-[12px] text-zinc-400">
+        <table className="w-full table-fixed lg:table-auto text-[14px] tabular-nums">
+          <thead className="hidden lg:table-header-group bg-white/[.035] text-[12px] text-zinc-400">
             <tr>
               {[
                 "日時",
